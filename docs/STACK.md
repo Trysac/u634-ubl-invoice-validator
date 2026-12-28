@@ -5,10 +5,10 @@
 | Tool | Why |
 |---|---|
 | PHP 8.4 | Security support until 2028-12-31; `declare(strict_types=1)` in every file, typed constants. |
-| Composer 2 | The standard package manager; `composer.lock` committed, plugins disabled, PSR-4 autoloading. |
-| PHP-CS-Fixer | The PER Coding Style (PSR-12's successor) plus strict types and strict comparisons. |
+| Composer 2 | The standard package manager; `composer.lock` committed, PSR-4 autoloading. |
+| PHP-CS-Fixer | The PER Coding Style plus strict types and strict comparisons. |
 | PHPStan (level max) + strict rules | Type and logic errors at the strictest level, with the PHPUnit extension. |
-| PHPUnit + pcov | Tests, data-provider property tests and line coverage (Clover report read by the gate). |
+| PHPUnit + pcov | Tests, data-provider property tests and line coverage. |
 | Semgrep CE + OSV-Scanner | The factory's own rules; OSV advisories over `composer.lock`. |
 | `composer audit` | Packagist security advisories for every locked package. |
 | gitleaks | Secret scanning locally and in CI. |

@@ -6,48 +6,72 @@ namespace Trysac\UblInvoiceValidator\Tests;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Random\Engine\Mt19937;
-use Random\Randomizer;
+use Trysac\UblInvoiceValidator\Decimal;
 use Trysac\UblInvoiceValidator\Text;
 
 /**
- * Property tests: invariants of Text::normalize() over generated inputs (a fixed seed keeps them reproducible).
+ * Property tests with a fixed seed.
  *
  * @internal
  */
 final class TextPropertiesTest extends TestCase
 {
-    private const int SEED = 20_260_101;
-    private const int CASES = 200;
-    private const string ALPHABET = " \t\n\rabcXYZ019-_.~é";
-
     /**
-     * Non-blank strings of 1 to 40 characters drawn from a mixed alphabet.
-     *
-     * @return iterable<string, array{string}>
+     * @return iterable<string, array{int, int}>
      */
-    public static function inputs(): iterable
+    public static function centPairs(): iterable
     {
-        $random = new Randomizer(new Mt19937(self::SEED));
-        for ($case = 0; $case < self::CASES; ++$case) {
-            $input = $random->getBytesFromString(self::ALPHABET, $random->getInt(1, 40));
-            if ('' !== trim($input)) {
-                yield "case {$case}" => [$input];
-            }
+        $seed = 12345;
+        for ($i = 0; $i < 100; ++$i) {
+            $seed = ($seed * 1103515245 + 12345) & 0x7FFFFFFF;
+            $a = ($seed % 20000001) - 10000000;
+            $seed = ($seed * 1103515245 + 12345) & 0x7FFFFFFF;
+            $b = ($seed % 20000001) - 10000000;
+
+            yield 'pair ' . $i => [$a, $b];
         }
     }
 
-    #[DataProvider('inputs')]
-    public function testNormalizingTwiceChangesNothing(string $input): void
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function texts(): iterable
     {
-        $once = Text::normalize($input);
-        self::assertSame($once, Text::normalize($once));
+        $alphabet = ['a', 'é', '€', 'Z', '1'];
+        $seed = 99;
+        for ($i = 0; $i < 60; ++$i) {
+            $text = '';
+            $seed = ($seed * 1103515245 + 12345) & 0x7FFFFFFF;
+            $length = $seed % 400;
+            for ($j = 0; $j < $length; ++$j) {
+                $seed = ($seed * 1103515245 + 12345) & 0x7FFFFFFF;
+                $text .= $alphabet[$seed % 5];
+            }
+
+            yield 'text ' . $i => [$text];
+        }
     }
 
-    #[DataProvider('inputs')]
-    public function testOutputHasNoSurroundingWhitespace(string $input): void
+    #[DataProvider('centPairs')]
+    public function testDecimalMatchesIntegerCents(int $a, int $b): void
     {
-        $output = Text::normalize($input);
-        self::assertSame(trim($output), $output);
+        $sum = Decimal::parse(self::money($a))->add(Decimal::parse(self::money($b)));
+        self::assertSame(self::money($a + $b), $sum->toString());
+        self::assertSame(self::money($a - $b), Decimal::parse(self::money($a))->sub(Decimal::parse(self::money($b)))->toString());
+        self::assertSame($a <=> $b, Decimal::parse(self::money($a))->compare(Decimal::parse(self::money($b))));
+    }
+
+    #[DataProvider('texts')]
+    public function testExcerptIsAValidPrefixWithinTheLimit(string $text): void
+    {
+        $cut = Text::excerpt($text);
+        self::assertLessThanOrEqual(200, strlen($cut));
+        self::assertSame(1, preg_match('//u', $cut));
+        self::assertTrue('' === $cut || str_starts_with($text, $cut));
+    }
+
+    private static function money(int $cents): string
+    {
+        return ($cents < 0 ? '-' : '') . intdiv(abs($cents), 100) . '.' . str_pad((string) (abs($cents) % 100), 2, '0', STR_PAD_LEFT);
     }
 }

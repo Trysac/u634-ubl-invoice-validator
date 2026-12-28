@@ -5,26 +5,30 @@ declare(strict_types=1);
 namespace Trysac\UblInvoiceValidator;
 
 /**
- * Text helpers of this library.
+ * Text helpers used to keep messages short.
  */
 final class Text
 {
     /**
-     * Trims surrounding whitespace and lower-cases the ASCII letters of the text.
+     * Cuts the text to at most $max bytes without splitting a UTF-8 character.
      *
-     * @param string $input the text to normalize
+     * @param string $input the text to cut
+     * @param int $max maximum length in bytes
      *
-     * @return non-empty-string the trimmed, lower-cased text
-     *
-     * @throws BlankInputException when nothing is left after trimming, instead of returning an empty string
+     * @return string the text or its valid prefix
      */
-    public static function normalize(string $input): string
+    public static function excerpt(string $input, int $max = 200): string
     {
-        $trimmed = trim($input);
-        if ('' === $trimmed) {
-            throw new BlankInputException();
+        if (strlen($input) <= $max) {
+            return $input;
+        }
+        $cut = substr($input, 0, max(0, $max));
+        if (1 === preg_match('//u', $input)) {
+            while ('' !== $cut && 1 !== preg_match('//u', $cut)) {
+                $cut = substr($cut, 0, -1);
+            }
         }
 
-        return strtolower($trimmed);
+        return $cut;
     }
 }

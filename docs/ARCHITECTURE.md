@@ -1,31 +1,15 @@
 # Architecture
 
-## Purpose
+`Validator` is the entry point. `validate()` runs these steps and never throws on bad input:
 
-`trysac/u634-ubl-invoice-validator` is a small, dependency-free PHP library: Validates UBL 2.1 invoices in PHP: structure, arithmetic of lines, taxes and totals, with a path and a rule code for each problem
+1. size limit (`maxBytes`, default 5000000) gives `INPUT-SIZE`;
+2. a `DOCTYPE` is refused with `XML-DOCTYPE` before parsing, so no entity is ever read;
+3. parsing with libxml (`LIBXML_NONET`, internal errors) gives `XML-PARSE` with the line;
+4. the root must be a UBL 2.1 `Invoice`;
+5. the optional `SchemaSet` adds `XSD` problems;
+6. `BuiltInRules` checks required elements, currencies, line amounts, taxes and totals; extra `Rule` objects run after it;
+7. problems are sorted by source line (stable), so they come in document order.
 
-## Shape
+`Decimal` stores numbers as scaled integers (at most 9 digits, overflow is detected); no public method takes a float. `Problem`, `ValidationResult` and `SchemaSet` are immutable. All errors derive from `UblException`, which has a stable `errorCode()`.
 
-```text
-caller code --> namespace Trysac\UblInvoiceValidator (src/, PSR-4)
-                    |
-                    +-- final classes with static, pure functions; no I/O, no global mutable state
-                    +-- @internal helpers (optional)
-```
-
-- **Public API**: every public class, method, constant and property under `src/` that is not
-  marked `@internal`. Internal helpers may change without a major version.
-- **Errors**: invalid input throws an `\InvalidArgumentException` subclass of the library (such as
-  `BlankInputException`) documented with `@throws`. The library never echoes, exits or changes
-  global state (ini settings, error handlers, the locale).
-- **Side effects**: none. If a feature needs I/O, accept a stream resource, a string or a small
-  interface instead of opening resources, and record the choice in an ADR.
-
-## Quality contract
-
-`scripts/check.php` is the single definition of the gates; `fabrica.json` tells the factory and CI
-how to run it. See [TESTING.md](TESTING.md).
-
-## Decisions
-
-Architecture decisions are recorded in [decisions/](decisions/) as numbered ADRs.
+The small XSD used by the tests is written to a temporary directory at test time.

@@ -4,62 +4,49 @@ declare(strict_types=1);
 
 namespace Trysac\UblInvoiceValidator\Tests;
 
-use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Trysac\UblInvoiceValidator\BlankInputException;
 use Trysac\UblInvoiceValidator\Text;
+use Trysac\UblInvoiceValidator\UblException;
 
 /**
- * Tests of the public API.
+ * Tests of the text helper and the exceptions.
  *
  * @internal
  */
 final class TextTest extends TestCase
 {
-    /**
-     * @return iterable<string, array{string, string}>
-     */
-    public static function examples(): iterable
+    public function testShortTextIsUnchanged(): void
     {
-        yield 'surrounding spaces' => ['  Hello World ', 'hello world'];
-
-        yield 'upper case' => ['ABC', 'abc'];
-
-        yield 'tabs and newlines' => ["\tx\n", 'x'];
+        self::assertSame('abc', Text::excerpt('abc'));
     }
 
-    /**
-     * @return iterable<string, array{string}>
-     */
-    public static function blanks(): iterable
+    public function testLongTextIsCutAt200Bytes(): void
     {
-        yield 'empty' => [''];
-
-        yield 'spaces' => ['   '];
-
-        yield 'tab and newline' => ["\t\n"];
+        self::assertSame(200, strlen(Text::excerpt(str_repeat('a', 500))));
     }
 
-    #[DataProvider('examples')]
-    public function testTrimsAndLowercases(string $input, string $want): void
+    public function testMultibyteTextIsNotSplit(): void
     {
-        self::assertSame($want, Text::normalize($input));
+        $cut = Text::excerpt(str_repeat('é', 150));
+        self::assertLessThanOrEqual(200, strlen($cut));
+        self::assertSame(1, preg_match('//u', $cut));
     }
 
-    #[DataProvider('blanks')]
-    public function testRejectsBlankInput(string $input): void
-    {
-        $this->expectException(BlankInputException::class);
-        $this->expectExceptionMessage('input is blank');
-        Text::normalize($input);
-    }
-
-    public function testTheExceptionKeepsItsMessageAndCause(): void
+    public function testBlankInputExceptionKeepsMessageAndCause(): void
     {
         $cause = new \RuntimeException('cause');
         $error = new BlankInputException('custom', $cause);
         self::assertSame('custom', $error->getMessage());
         self::assertSame($cause, $error->getPrevious());
-        self::assertSame(0, $error->getCode());
+        self::assertSame('BLANK-INPUT', $error->errorCode());
+        self::assertSame('input is blank', new BlankInputException()->getMessage());
+    }
+
+    public function testExceptionMessageIsTruncated(): void
+    {
+        $error = new UblException('X', str_repeat('a', 500));
+        self::assertSame(200, strlen($error->getMessage()));
+        self::assertSame('X', $error->errorCode());
     }
 }
