@@ -9,4 +9,5 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Add the UBL 2.1 invoice validator: structure, line, tax and total arithmetic with rule codes and paths, extra rules, optional XSD validation and XXE protection.
 - Initial project structure from the factory utility template.

@@ -1,27 +1,16 @@
-# Security notes
+# Security
 
-## Threat model
+Threat model: invoices are untrusted XML.
 
-`trysac/u634-ubl-invoice-validator` is a pure library without I/O. The main risks are:
+Defended:
+- XXE and entity expansion: any `DOCTYPE` is refused before parsing (`XML-DOCTYPE`); the parser also runs with `LIBXML_NONET`.
+- Resource exhaustion: input above `maxBytes` (default 5000000) is refused; at most 20 parse problems and 100 schema problems are reported.
+- Arithmetic: decimals are exact scaled integers with a 9-digit limit and overflow detection; no public method accepts a float.
+- Messages never contain more than 200 characters of input.
 
-- **Supply chain**: a compromised Composer package, plugin or CI action. Mitigation: standard
-  library only, every package pinned by the committed `composer.lock`, Composer plugins disabled
-  (`allow-plugins: false`), `composer audit` (Packagist security advisories) and OSV-Scanner over
-  `composer.lock` in the gates, Dependabot weekly updates, actions pinned by commit SHA, minimal
-  workflow permissions.
-- **Leaked secrets**: tokens committed by mistake. Mitigation: `gitleaks` runs in the local gates
-  and in CI; `.env` and `auth.json` files are never committed.
-- **Insecure code**: code evaluation, command injection, object injection through
-  `unserialize()`, disabled TLS verification. Mitigation: PHPStan at level max with the strict
-  rules, `declare(strict_types=1)` everywhere, and the factory's Semgrep rules
-  (`.semgrep/factory-rules.yml`, `nosemgrep` ignored); fix the code instead of silencing it.
-- **Untrusted input**: callers may pass hostile strings. Mitigation: validate input and throw
-  explicit, documented exceptions; never `unserialize()` untrusted data; never build a shell
-  command line from data.
+Not defended:
+- Libxml's depth and size limits beyond `maxBytes` are not configured by this library.
+- Extra rules supplied by the caller run with the caller's own trust; a rule that throws is reported as `RULE-ERROR`.
+- Passing the rules is not a legal or signature check.
 
-## Publishing
-
-Releases are git tags; publishing on Packagist needs an account linked to this repository, whose
-credentials are never stored in the repository.
-
-To report a vulnerability, see [SECURITY.md](../SECURITY.md).
+Report vulnerabilities as described in the root `SECURITY.md`.

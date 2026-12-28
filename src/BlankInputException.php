@@ -5,18 +5,18 @@ declare(strict_types=1);
 namespace Trysac\UblInvoiceValidator;
 
 /**
- * The input is empty or holds only whitespace.
+ * Thrown when a required text argument is blank.
  */
-final class BlankInputException extends \InvalidArgumentException
+final class BlankInputException extends UblException
 {
     /**
-     * Creates the exception, with the message "input is blank" unless another one is given.
+     * Creates the exception.
      *
-     * @param string $message the message
-     * @param null|\Throwable $previous the exception that caused this one
+     * @param string $message message of the error
+     * @param null|\Throwable $previous previous error
      */
     public function __construct(string $message = 'input is blank', ?\Throwable $previous = null)
     {
-        parent::__construct($message, 0, $previous);
+        parent::__construct('BLANK-INPUT', $message, $previous);
     }
 }
