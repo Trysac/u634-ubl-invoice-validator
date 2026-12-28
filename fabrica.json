@@ -1,0 +1,1 @@
+{"lang": "php", "package": "trysac/u634-ubl-invoice-validator", "commands": {"install": [["composer", "install", "--no-interaction", "--no-progress", "--prefer-dist"]], "check": [["php", "scripts/check.php"]]}}
